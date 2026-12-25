@@ -99,7 +99,10 @@ const AscensionDuty=(()=>{
   return {value,count,done,ratio};
  }
  function focusOptions(s,d){
-  return planFor(d,modeAt(s,d),revised(s,d)).filter(q=>spec(q.id,d,modeAt(s,d),revised(s,d))?.unit==="min");
+  const options=planFor(d,modeAt(s,d),revised(s,d)).filter(q=>spec(q.id,d,modeAt(s,d),revised(s,d))?.unit==="min");
+  const mobility=sidequests.find(q=>q.id==="mobility");
+  if(mobility&&!options.some(q=>q.id==="mobility"))options.push(mobility);
+  return options;
  }
  function validFocus(f,today,s){
   if(f===null)return true;
