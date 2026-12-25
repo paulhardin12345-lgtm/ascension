@@ -3,7 +3,7 @@ const AscensionVault=(()=>{
  const I=AscensionInsights,fmt=I.fmt,units=["kg","lb"],bases=["total","perSide","perHand","bodyweight","added"];
  const aliases={"bench":"Barbell bench press","bench press":"Barbell bench press","bb bench":"Barbell bench press","barbell bench":"Barbell bench press","barbell bench press":"Barbell bench press","db bench":"Dumbbell bench press","dumbbell bench":"Dumbbell bench press","db bench press":"Dumbbell bench press","dumbbell bench press":"Dumbbell bench press","incline db":"Incline dumbbell press","incline db bench":"Incline dumbbell press","incline dumbbell press":"Incline dumbbell press","squat":"Back squat","back squat":"Back squat","bb squat":"Back squat","deadlift":"Deadlift","dl":"Deadlift","hang clean":"Hang clean","hang cleans":"Hang clean","hpc":"Hang power clean","hang power clean":"Hang power clean","pullups":"Pull-ups","pull up":"Pull-ups","pull ups":"Pull-ups","pull-ups":"Pull-ups","chinups":"Chin-ups","chin ups":"Chin-ups","chin-ups":"Chin-ups","ohp":"Overhead press","overhead press":"Overhead press","leg curls":"Leg curl","leg curl":"Leg curl","lateral raises":"Lateral raise","lateral raise":"Lateral raise","seated cable row":"Seated cable row","cable row":"Seated cable row","preacher curls":"Preacher curl","preacher curl":"Preacher curl"};
  const clean=s=>String(s).trim().replace(/[:;]+$/,"").replace(/\s+/g," "),key=s=>clean(s).toLowerCase().replace(/[\u2010-\u2015]/g,"-"),name=s=>Object.hasOwn(aliases,key(s))?aliases[key(s)]:clean(s);
- const body=/^(pull[- ]?ups?|chin[- ]?ups?|push[- ]?ups?|dips?|reverse crunch(?:es)?|crunch(?:es)?|sit[- ]?ups?)$/i;
+ const body=/^(?:(?:explosive|plyometric|strict|wide[- ]grip|close[- ]grip)\s+)?(?:pull[- ]?ups?|chin[- ]?ups?|push[- ]?ups?|dips?|reverse crunch(?:es)?|crunch(?:es)?|sit[- ]?ups?)$/i;
  const num="[0-9]+(?:[.,][0-9]+)?",number=x=>Number(String(x).replace(",",".")),suffix="(?=\\s*(?:[,;]|$))";
  const load=new RegExp("^([+]?"+num+")\\s*(kg|lbs?|pounds?)?\\s*(es|each side|per side|/side|each hand|per hand|/hand)?\\s*x\\s*(\\d+)(?:\\s*x\\s*(\\d+))?"+suffix,"i");
  const at=new RegExp("^(\\d+)\\s*x\\s*(\\d+)\\s*(?:@|at)\\s*("+num+")\\s*(kg|lbs?)?\\s*(es|per side|per hand)?"+suffix,"i");
@@ -14,25 +14,49 @@ const AscensionVault=(()=>{
  const basisText=b=>({perSide:"per-side load",perHand:"per-hand load",bodyweight:"bodyweight reps",added:"added load only",total:"total external load"})[b];
  function parse(raw,defaultUnit="kg"){
   if(typeof raw!=="string"||raw.length>20000||!units.includes(defaultUnit))throw Error("Invalid workout text.");
-  const sets=[],warnings=[];let exercise="",pending=null;
+  const sets=[],warnings=[];let exercise="",pending=null,table=null;
   const warn=(idx,text,reason)=>warnings.push({line:idx+1,text,reason});
   const flush=()=>{if(pending){warn(pending.i,pending.text,"Heading with no parsed sets.");pending=null}};
   const append=(row,n,i,t)=>{if(!validSet(row)||!Number.isInteger(n)||n<1||n>30){warn(i,t,"Invalid set; review manually.");return}for(let j=0;j<n;j++)sets.push({...row});pending=null;if(sets.length>300)throw Error("Maximum 300 sets per workout.")};
   for(const [i,rawline] of raw.split(/\r?\n/).entries()){
    let line=rawline.trim().replace(/^[•*]\s*/,"").replace(/^\s*\d+\.\s+(?=[A-Za-z])/,"").replace(/×/g,"x");if(!line)continue;
+   // Recognize explicitly headed Markdown or tab-separated tables; never guess column order.
+   if(line.includes("|")||rawline.includes("\t")){
+    const delimiter=rawline.includes("\t")?"\t":"|",parts=rawline.trim().replace(/^\||\|$/g,"").split(delimiter).map(s=>s.trim());
+    if(parts.every(x=>/^:?-{2,}:?$/.test(x)))continue;
+    const heads=parts.map(x=>x.toLowerCase().replace(/[*_]/g,"").trim());
+    if(heads.some(x=>/^(exercise|lift|movement)$/.test(x))&&heads.some(x=>/^reps?(?:\b|$)/.test(x))){
+     flush();table={delimiter,e:heads.findIndex(x=>/^(exercise|lift|movement)$/.test(x)),w:heads.findIndex(x=>/^(weight|load)(?:\b|$)/.test(x)),r:heads.findIndex(x=>/^reps?(?:\b|$)/.test(x)),s:heads.findIndex(x=>/^sets?(?:\b|$)/.test(x)),note:heads.findIndex(x=>/^(note|notes|comment)$/.test(x)),unit:heads.some(x=>/^(weight|load).*lbs?/.test(x))?"lb":heads.some(x=>/^(weight|load).*kg/.test(x))?"kg":defaultUnit};continue;
+    }
+    if(table&&table.delimiter===delimiter&&parts[table.e]&&parts[table.r]){
+     const ex=name(parts[table.e].replace(/^\*\*|\*\*$/g,"")),weight=table.w>=0?(parts[table.w]||"").replace(/^\*\*|\*\*$/g,""):body.test(ex)?"BW":"",reps=parts[table.r].replace(/^\*\*|\*\*$/g,""),n=table.s>=0?(parts[table.s]||"1").replace(/^\*\*|\*\*$/g,""):"1";
+     if(!weight||!/^\d+$/.test(reps)||!/^\d+$/.test(n)){warn(i,rawline,"Unrecognized table values. Edit the structured rows manually.");continue}
+     const nested=parse(ex+": "+weight+" x "+reps+" x "+n,table.unit);
+     if(!nested.sets.length||nested.warnings.length){warn(i,rawline,"Could not confidently parse this table row.");continue}
+     const note=table.note>=0?(parts[table.note]||"").slice(0,160):"";
+     for(const row of nested.sets)append({...row,note},1,i,rawline);continue;
+    }
+    warn(i,rawline,"Table row without a recognized Exercise / Weight / Reps header.");continue;
+   }
    if(/^(?:notes?|comment|pain|rpe|rest|warm[- ]?up|cool[- ]?down)\s*:/i.test(line)||/^(?:workout|upper|lower|arms|push|pull|legs|warm[- ]?up|cool[- ]?down|notes?)\s*:?$/i.test(line)){flush();exercise="";warn(i,rawline,"Heading or note; not counted as a set.");continue}
    const colon=line.match(/^([A-Za-z][^:]{0,99}):\s*(.*)$/),prefix=line.match(/^([A-Za-z][A-Za-z0-9 ()\-–/]{1,99}?)\s+(?=(?:bw|bodyweight|\+?\d+(?:[.,]\d+)?)\s*(?:(?:kg|lbs?|es|each side|per side|per hand)\s*){0,2}x)/i),bwline=line.match(/^([A-Za-z][A-Za-z -]{1,40}?)\s+(\d+(?:\s*\/\s*\d+)+|\d+\s+reps?)$/i);
    if(colon||prefix||(bwline&&body.test(name(bwline[1])))){flush();const m=colon||prefix||bwline;exercise=name(m[1]);line=colon||(!prefix&&bwline)?m[2]:line.slice(m[0].length);pending={i,text:rawline}}
    else if(!/\d/.test(line)&&/^[A-Za-z][A-Za-z0-9 ()\-–/]{1,99}$/.test(line)){flush();exercise=name(line);pending={i,text:rawline};continue}
    if(!line)continue;
    if(!exercise){warn(i,rawline,"No exercise name found.");continue}
-   if(body.test(exercise)&&/^\d+(?:\s*\/\s*\d+)*(?:\s+reps?)?$/i.test(line)){for(const r of line.split("/"))append({exercise,weight:0,unit:defaultUnit,basis:"bodyweight",reps:parseInt(r,10),note:""},1,i,line);continue}
+   if(body.test(exercise)&&/^\d+(?:\s*[/,;]\s*\d+)*(?:\s+reps?)?$/i.test(line)){for(const r of line.split(/[/,;]/))append({exercise,weight:0,unit:defaultUnit,basis:"bodyweight",reps:parseInt(r,10),note:""},1,i,line);continue}
+   const bareBody=line.match(/^(\d+)\s*x\s*(\d+)$/i);
+   if(body.test(exercise)&&bareBody){
+    if(+bareBody[1]<=30){warn(i,rawline,"Bodyweight shorthand interpreted as sets × reps; review. Use +weight kg × reps for added load.");append({exercise,weight:0,unit:defaultUnit,basis:"bodyweight",reps:+bareBody[2],note:""},+bareBody[1],i,line)}
+    else warn(i,rawline,"Ambiguous bodyweight shorthand. Use BW × reps × sets or +weight kg × reps.");
+    continue;
+   }
    while(line.trim()){
     line=line.trim();let m,w,u=defaultUnit,b=/dumbbell/i.test(exercise)?"perHand":"total",r,n=1;
     const setUnit=t=>t&&(/^kg$/i.test(t)?"kg":"lb"),setBasis=t=>t&&(/hand/i.test(t)?"perHand":"perSide");
     if((m=line.match(at))){n=+m[1];r=+m[2];w=number(m[3]);u=setUnit(m[4])||u;b=setBasis(m[5])||b}
     else if((m=line.match(bw))){w=0;b="bodyweight";r=+m[1];n=+(m[2]||1)}
-    else if((m=line.match(load))){w=number(m[1]);u=setUnit(m[2])||u;b=m[1].startsWith("+")?"added":setBasis(m[3])||b;r=+m[4];n=+(m[5]||1)}
+    else if((m=line.match(load))){w=number(m[1]);u=setUnit(m[2])||u;b=m[1].startsWith("+")||body.test(exercise)&&!!m[2]?"added":setBasis(m[3])||b;r=+m[4];n=+(m[5]||1)}
     else{warn(i,line,"Unrecognized or ambiguous set; review manually.");break}
     append({exercise,weight:w,unit:u,basis:b,reps:r,note:""},n,i,m[0]);line=line.slice(m[0].length).replace(/^\s*[,;]\s*/,"");
    }
