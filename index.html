@@ -179,7 +179,7 @@ const AscensionInsights=(()=>{
   if(kind.startsWith("metric:")){
    const id=kind.slice(7);return days.map(d=>({date:d,value:s.metrics.find(m=>m.id===id&&m.date===d)?.value??null}));
   }
-  if(kind==="xp")return days.map(d=>({date:d,value:d<s.start?null:s.logs.filter(l=>l.date===d).reduce((a,l)=>a+l.xp,0)+(s.attempts||[]).filter(a=>a.won&&a.date===d).reduce((n,a)=>n+bossAt(a.boss).reward,0)}));
+  if(kind==="xp")return days.map(d=>{const rows=s.logs.filter(l=>l.date===d),wins=(s.attempts||[]).filter(a=>a.won&&a.date===d);return {date:d,value:d<s.start||(!rows.length&&!wins.length)?null:rows.reduce((n,l)=>n+l.xp,0)+wins.reduce((n,a)=>n+bossAt(a.boss).reward,0)}});
   return days.map(d=>{const hits=s.logs.filter(l=>l.date===d&&l.measurement&&def(l.id,d)?.series===kind);return {date:d,value:hits.length?Math.round(hits.reduce((a,l)=>a+l.measurement.amount,0)*100)/100:null}});
  }
  return {defs,metrics,series,dayNum,dayIso,isDate,monday,range,fmt,def,earned,completion,full,measured,validMeasurement,replaceLog,week,narrative,aiPrompt,signature,validateExtras,metricRecord,timeline};
