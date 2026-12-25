@@ -30,7 +30,7 @@ const AscensionDuty=(()=>{
   if(mode==="fitness"&&["conditioning","rest"].includes(id))goal=30;
   return {...old,goal};
  }
- function knownQuest(s,id,d){return [...planFor(d,modeAt(s,d),revised(s,d)),...sidequests].find(q=>q.id===id)}
+ function knownQuest(s,id,d){const planned=planFor(d,modeAt(s,d),revised(s,d));return [...planned,...sidequests].find(q=>q.id===id)||(id==="cf"&&!planned.some(q=>["cf","micro","research"].includes(q.id))?schedules[1].find(q=>q.id==="cf"):undefined)}
  function measured(q,d,amount,mode,modern=true){
   const sp=spec(q.id,d,mode,modern);if(!sp||typeof amount!=="number"||!Number.isFinite(amount)||amount<0||amount>sp.max||Math.abs(amount/sp.step-Math.round(amount/sp.step))>1e-6)throw Error("Enter a valid "+(sp?.unit||"amount")+".");
   return {...q,date:d,xp:I.earned(amount,sp.goal,q.xp),measurement:{amount,target:sp.goal,unit:sp.unit,maxXp:q.xp}};
