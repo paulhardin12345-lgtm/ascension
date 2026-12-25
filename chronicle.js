@@ -2,67 +2,307 @@
 const AscensionChronicle=(()=>{
  const I=AscensionInsights;
  const maxims=[
- ["Duty","Do the necessary thing before the convenient thing.","What responsibility have you been postponing? Picture the first concrete action you can take today."],
- ["Discipline","A promise to yourself deserves the same respect as a promise to another.","Which commitment deserves your attention today, even without an audience?"],
- ["Composure","The noise of the world need not become the noise of your mind.","Notice a thought without pursuing it. What can you control in the situation?"],
- ["Judgment","Confidence is earned by testing your conclusions, not repeating them.","Recall one belief. What evidence would cause you to revise it?"],
- ["Strength","Strength is measured not only by what you can lift, but by what you can carry responsibly.","Consider how your abilities can help you fulfill a responsibility without neglecting recovery."],
- ["Integrity","Be the same person when the room is empty.","Consider an action you would take even if nobody ever learned about it."],
- ["Patience","A foundation is built one stone at a time; haste cannot replace the stones.","What small, repeatable effort will matter more than a dramatic gesture?"],
- ["Focus","A thousand unfinished intentions weigh more than one completed task.","Choose one task and imagine giving it your undivided attention."],
- ["Courage","Courage is useful when it serves a purpose greater than proving courage.","Which reasonable discomfort is worth accepting today? Which risk is unnecessary?"],
- ["Humility","A mistake acknowledged is knowledge recovered.","Recall a mistake without defending or condemning yourself. What lesson can you apply?"],
- ["Time","An hour spent deliberately is worth more than a day spent drifting.","Where would a focused hour have the greatest practical benefit?"],
- ["Restraint","The ability to act is not an obligation to react.","Think of a recent irritation. What would a measured response look like?"],
- ["Learning","Understanding begins where imitation ends.","Pick something you recently learned. Can you explain why it works?"],
- ["Honor","A standard is revealed by the choices made when following it costs something.","What reasonable standard will you uphold today?"],
- ["Consistency","The ordinary day is where the extraordinary result is built.","What simple habit would you keep if progress were invisible for a month?"],
- ["Perspective","An obstacle is information before it is a verdict.","What has a recent obstacle taught you about your method?"],
- ["Preparation","The best response to uncertainty is preparation, not certainty invented.","Identify one uncertainty and one useful preparation within your control."],
- ["Self-command","Do not surrender the next decision to the last mistake.","Recall a setback. What choice is still available to you now?"],
- ["Restoration","A blade sharpened without pause becomes a blade worn away.","Consider how planned rest supports your next effort rather than competing with it."],
- ["Resolve","Begin with the work, not the feeling you wish would precede it.","What is the smallest useful beginning to an important task?"],
- ["Attention","What you repeatedly attend to becomes what you repeatedly practice.","Where has your attention been going? Choose one deliberate use of it."],
- ["Justice","Hold others to fair standards and yourself to honest ones.","Where might you be judging a situation by a different standard for yourself?"],
- ["Leadership","Authority without example is only noise.","How can you demonstrate a useful standard rather than demand it?"],
- ["Simplicity","A clear objective makes unnecessary battles easier to refuse.","Which distraction can you decline because it does not serve your objective?"],
- ["Persistence","Progress does not require the absence of setbacks; it requires a useful response.","What adjustment would help you continue after a difficulty?"],
- ["Temperance","More is not always better; enough is a decision made with judgment.","Think of one area where restraint would serve your goal better than excess."],
- ["Competence","Seek the skill, and let the reputation take care of itself.","What capability would you develop even without recognition?"],
- ["Accuracy","The truth does not become less useful because it is inconvenient.","What fact are you tempted to overlook, and how can you account for it?"],
- ["Purpose","Effort becomes direction when it answers a clear question: why?","Name the purpose of today's most important responsibility."],
- ["Fortitude","Steadiness is more valuable than a dramatic display of endurance.","What would a sustainable effort look like today?"],
- ["Decisions","A good decision can have a bad outcome; judge the reasoning as well as the result.","Separate one recent outcome from the quality of the decision that preceded it."],
- ["Ownership","You cannot own every outcome, but you can own your next reasonable action.","Distinguish the result you want from the action you can take."],
- ["Opportunity","Preparation makes a passing opportunity usable.","Which skill or task would prepare you for an opportunity you value?"],
- ["Perspective","Compare yourself to your own record, not another person's highlight.","What measurable improvement have you made, and what remains to be learned?"],
- ["Duty","A plan has value only when it meets the day it was made for.","Consider the next item in your plan. What will actually make it happen?"],
- ["Discernment","A strong argument welcomes a strong question.","Choose a conclusion and examine its weakest assumption."],
- ["Composure","Silence gives judgment room to arrive.","Let your breathing settle naturally. Notice the difference between an urge and a decision."],
- ["Sincerity","Do not manufacture a reason after you have already chosen the answer.","Recall a preference. What is the honest reason for it?"],
- ["Resolve","Consistency is not a punishment for being imperfect.","What would returning to your routine look like after a missed day?"],
- ["Balance","A strong life is built across several pillars, not one impressive tower.","Which important area deserves reasonable attention this week?"],
- ["Responsibility","Your word is strengthened when your actions and your limits are both honest.","Which commitment can you meet realistically?"],
- ["Courage","Acting carefully is not the opposite of acting courageously.","Where can you reduce unnecessary risk while doing something worthwhile?"],
- ["Learning","The question you avoid may contain the lesson you need.","Identify a topic you find difficult and a manageable way to study it."],
- ["Focus","The next useful action is often clearer than the perfect plan.","Choose one action that moves an important objective forward."],
- ["Respect","Self-respect grows from conduct, not contempt for others.","Think of a way to uphold your standards while treating someone else fairly."],
- ["Independence","Independent judgment includes the willingness to listen.","What sound criticism could improve your approach?"],
- ["Discipline","Structure makes effort repeatable.","Imagine arranging your environment so the useful action is the easy action."],
- ["Patience","The harvest is not improved by digging up the seed every morning.","Which result needs time, and what routine can you maintain meanwhile?"],
- ["Strength","Control is a form of power.","Choose a moment in which controlled effort would be better than maximum effort."],
- ["Perspective","A number is a record, not a definition of your worth.","Consider what a measurement can tell you, and what it cannot."],
- ["Integrity","Earn trust by making the record accurate, not impressive.","What would an honest record of your efforts look like today?"],
- ["Preparation","The quiet work before the challenge is part of the challenge.","Visualize preparing for a task before beginning it."],
- ["Wisdom","Knowing when to change the method is different from abandoning the objective.","What method might be improved without giving up the goal?"],
- ["Duty","Carry your responsibilities without making them a spectacle.","Which obligation can you fulfill quietly and well?"],
- ["Adaptability","A changed circumstance calls for a changed plan, not a false record.","What can you adjust while staying faithful to your underlying purpose?"],
- ["Gratitude","Notice the resources you already possess before demanding more.","Identify one useful ability, opportunity or relationship you can care for today."],
- ["Fortitude","A setback is not permission to abandon the rest of the day.","What worthwhile action remains possible right now?"],
- ["Discernment","Do not mistake familiarity for evidence.","Think of a claim you hear often. What would verify it?"],
- ["Self-command","A deliberate pause can be the strongest action available.","Consider a decision that benefits from waiting until you have the facts."],
- ["Purpose","Leave the day with one task done well, not ten intentions defended.","Choose a meaningful task and picture completing it with care."]
- ];
+  [
+    "Sovereignty",
+    "Let the world demand an audience. Your will answers to no throne but reason.",
+    "Consider a decision shaped by other people's approval. What would you choose on the evidence alone?"
+  ],
+  [
+    "The Iron Crown",
+    "The hour does not ask whether its king is weary. It arrives, and the duty stands.",
+    "Name the obligation before you today. Decide how to meet it, including any necessary rest, without bargaining with your mood."
+  ],
+  [
+    "The Wasteland",
+    "When the road turns to ash, count what remains and keep your direction.",
+    "Recall a setback. Identify the resources still at your disposal and the next useful step."
+  ],
+  [
+    "The Grey Blade",
+    "A blade drawn in anger has already escaped its master's hand.",
+    "Recall a moment of irritation. Picture a response that serves your purpose rather than your temper."
+  ],
+  [
+    "The Citadel",
+    "The fortress is built in the hours no herald announces.",
+    "Which ordinary, uncelebrated effort would make your position stronger a month from now?"
+  ],
+  [
+    "The Silent Sentinel",
+    "Let your conduct be the witness. The darkness needs no applause.",
+    "Imagine completing a worthwhile task without telling anyone. What makes it worth doing?"
+  ],
+  [
+    "Sovereignty",
+    "A borrowed conviction is a chain disguised as a crown.",
+    "Choose a belief you inherited from someone else. Examine the reasons for holding it."
+  ],
+  [
+    "The Iron Crown",
+    "An oath is not a garment to be changed with the weather.",
+    "Recall a commitment that matters. What realistic action would honor it today?"
+  ],
+  [
+    "The Wasteland",
+    "The dust cannot erase the road behind you, nor decide the road ahead.",
+    "Separate what has already happened from what remains within your control."
+  ],
+  [
+    "The Grey Blade",
+    "Choose your battles by their purpose, not by the insult that began them.",
+    "Consider a disagreement. Is engaging with it actually worth your time and energy?"
+  ],
+  [
+    "The Citadel",
+    "A commander who cannot govern his attention commands nothing.",
+    "Identify your most persistent distraction. Decide where your attention should go instead."
+  ],
+  [
+    "The Silent Sentinel",
+    "Be formidable in the work, not theatrical in the entrance.",
+    "Visualize beginning a task quietly and carrying it through with full attention."
+  ],
+  [
+    "Sovereignty",
+    "Power over others is a poor substitute for power over oneself.",
+    "Think about an impulse you can govern without attempting to control anyone else."
+  ],
+  [
+    "The Iron Crown",
+    "The burden of a crown is not its gold, but the promises beneath it.",
+    "Consider a responsibility you accepted. What does fulfilling it actually require?"
+  ],
+  [
+    "The Wasteland",
+    "A broken engine is no reason to burn the map.",
+    "Think of a method that failed. How could you repair the method without abandoning the objective?"
+  ],
+  [
+    "The Grey Blade",
+    "The sharpest edge is useless when the hand cannot distinguish friend from foe.",
+    "Reflect on how better judgment could improve your use of a skill or capability."
+  ],
+  [
+    "The Citadel",
+    "The walls that matter are erected before the siege.",
+    "Identify an approaching challenge. What can you prepare before it arrives?"
+  ],
+  [
+    "The Silent Sentinel",
+    "A reputation is a shadow; train the thing that casts it.",
+    "Name a real ability you would develop even if no one knew your level of skill."
+  ],
+  [
+    "Sovereignty",
+    "Knowledge is not a relic to worship. It is an instrument to wield with judgment.",
+    "Recall a principle you studied recently. Explain its meaning and one practical application in your mind."
+  ],
+  [
+    "The Iron Crown",
+    "A verdict must survive the same law, whether it favors the king or the beggar.",
+    "Examine a choice where you might apply a different standard to yourself than to someone else."
+  ],
+  [
+    "The Wasteland",
+    "Save your strength for the distance, not the spectacle at the roadside.",
+    "Think of an effort you can sustain. Distinguish useful intensity from exhaustion for its own sake."
+  ],
+  [
+    "The Grey Blade",
+    "An untested assumption is the monster you invited through the gate.",
+    "Identify an assumption behind a current plan. What evidence would test it?"
+  ],
+  [
+    "The Citadel",
+    "Orders given to yourself are measured in deeds, not declarations.",
+    "Choose one item on your schedule. Mentally rehearse the first practical step."
+  ],
+  [
+    "The Silent Sentinel",
+    "Silence is not surrender when it is chosen with purpose.",
+    "Think of a situation where listening, observing or withholding a response would serve you better."
+  ],
+  [
+    "Sovereignty",
+    "No prophecy can relieve you of the work of becoming.",
+    "Consider a future you want. Which present action contributes to it regardless of whether success is guaranteed?"
+  ],
+  [
+    "The Iron Crown",
+    "The throne is no excuse to abandon the watch.",
+    "Reflect on a routine obligation that deserves attention even while you pursue larger ambitions."
+  ],
+  [
+    "The Wasteland",
+    "Repair what carries you. The road is longer than your anger.",
+    "Consider the sleep, food or maintenance your next effort requires. How will you provide it?"
+  ],
+  [
+    "The Grey Blade",
+    "A scar is a record, not a commandment.",
+    "Recall a past mistake or disappointment. What lesson is useful without letting the event dictate every new decision?"
+  ],
+  [
+    "The Citadel",
+    "He who mistakes the map for victory has yet to march.",
+    "Identify a plan that needs execution. What observable result would show that work has begun?"
+  ],
+  [
+    "The Silent Sentinel",
+    "Stand watch over your principles when no one stands watch over you.",
+    "Picture an easy shortcut that would compromise your standards. Decide how you will avoid it."
+  ],
+  [
+    "Sovereignty",
+    "The mind that cannot admit error has merely exchanged one master for another.",
+    "Consider a conclusion you defend strongly. What would count as sufficient evidence to change your mind?"
+  ],
+  [
+    "The Iron Crown",
+    "Do not ask the day to be merciful. Ask your actions to be just.",
+    "Consider a difficult but fair responsibility. How can you fulfill it without treating yourself or others unfairly?"
+  ],
+  [
+    "The Wasteland",
+    "Water before speed. Direction before distance.",
+    "Identify the basic resources and clear destination needed before you intensify today's efforts."
+  ],
+  [
+    "The Grey Blade",
+    "The strongest guard is the one you can hold without shaking.",
+    "Picture maintaining controlled technique or steady attention rather than forcing an impressive result."
+  ],
+  [
+    "The Citadel",
+    "The first victory of a campaign is an honest account of its supplies.",
+    "Take a mental inventory of your available time, energy and resources. What plan fits them?"
+  ],
+  [
+    "The Silent Sentinel",
+    "Make your absence from the crowd a workshop, not a prison.",
+    "Consider how solitude can help you study or reflect while preserving meaningful relationships."
+  ],
+  [
+    "Sovereignty",
+    "The highest tower is still a prison if you cannot question its foundations.",
+    "Examine a rule or habit you follow. Does it serve your objective, or is it maintained by inertia?"
+  ],
+  [
+    "The Iron Crown",
+    "Justice loses its edge when it is sharpened only against your enemies.",
+    "Think of someone with whom you disagree. What would a fair account of their position sound like?"
+  ],
+  [
+    "The Wasteland",
+    "The road takes its toll from everyone. Spend your strength where it buys distance.",
+    "Consider where your effort produces the greatest meaningful progress and where it is being wasted."
+  ],
+  [
+    "The Grey Blade",
+    "A sword kept clean outlasts the sword swung at every shadow.",
+    "Identify an unnecessary conflict or distraction you can leave alone."
+  ],
+  [
+    "The Citadel",
+    "A breach demands a repair, not a funeral for the fortress.",
+    "Recall a missed task or lapse in routine. Decide how you will return to the plan."
+  ],
+  [
+    "The Silent Sentinel",
+    "Let the night find you prepared, not consumed by what it might bring.",
+    "Think about an uncertainty. Identify one practical precaution, then release the rest for now."
+  ],
+  [
+    "Sovereignty",
+    "Mastery is the freedom to choose your response when instinct demands the reins.",
+    "Notice a recurring urge. Imagine observing it and selecting a deliberate response."
+  ],
+  [
+    "The Iron Crown",
+    "A crown without accountability is only a heavier mask.",
+    "Consider where honest measurement or feedback could make you more responsible."
+  ],
+  [
+    "The Wasteland",
+    "Keep the engine cool; a burned machine travels nowhere.",
+    "Reflect on the difference between dedication and neglecting recovery. What does sustainable training look like?"
+  ],
+  [
+    "The Grey Blade",
+    "A warrior's measure is not the number of blows, but the precision of the necessary one.",
+    "Choose a task where quality, accuracy or technique matters more than volume."
+  ],
+  [
+    "The Citadel",
+    "The enemy of the campaign is often a thousand small diversions.",
+    "Name a recurring interruption. Picture protecting a single period of focused work."
+  ],
+  [
+    "The Silent Sentinel",
+    "The strongest presence in a room need not demand the room's attention.",
+    "Consider how calm, attentive conduct can speak for itself in an upcoming interaction."
+  ],
+  [
+    "Sovereignty",
+    "Do not kneel to the image of the person you intend to become. Build him.",
+    "Identify one measurable action that supports your desired development rather than merely imagining it."
+  ],
+  [
+    "The Iron Crown",
+    "A ledger of excuses cannot settle a debt of duty.",
+    "Choose an unfinished responsibility. Consider how to address it, or honestly revise the commitment if circumstances changed."
+  ],
+  [
+    "The Wasteland",
+    "Even the longest night yields one more mile at dawn.",
+    "Recall a period of slow progress. Picture one manageable step forward today."
+  ],
+  [
+    "The Grey Blade",
+    "The wise hunter studies the tracks before naming the beast.",
+    "Consider a claim or suspicion. What facts would distinguish a plausible explanation from a confident guess?"
+  ],
+  [
+    "The Citadel",
+    "A garrison fed on promises will fall before the first winter.",
+    "Identify the concrete habits that support your ambitions: study, training, nutrition, recovery or planning."
+  ],
+  [
+    "The Silent Sentinel",
+    "Never falsify the record to make the legend greater.",
+    "Think about a measurement you keep. What would an accurate record reveal, even if it is less impressive?"
+  ],
+  [
+    "Sovereignty",
+    "A will forged in solitude is proven in how it meets the world.",
+    "Reflect on one principle you practice alone. How will you apply it in your dealings with other people?"
+  ],
+  [
+    "The Iron Crown",
+    "The rightful standard is not the easiest one to enforce upon yourself.",
+    "Choose a demanding but reasonable standard. Define what meeting it today would look like."
+  ],
+  [
+    "The Wasteland",
+    "Carry only what serves the journey; leave the wreckage where it belongs.",
+    "Consider a past grievance or unnecessary obligation. What can you release without avoiding real responsibility?"
+  ],
+  [
+    "The Grey Blade",
+    "The hand that sheathes the blade at the proper hour is no less skilled than the hand that draws it.",
+    "Identify when stopping, resting or changing approach would demonstrate better judgment than persisting."
+  ],
+  [
+    "The Citadel",
+    "A stronghold endures because every stone has its place.",
+    "Consider the balance of your physical, intellectual and practical development. Which area requires appropriate attention?"
+  ],
+  [
+    "The Silent Sentinel",
+    "At the final bell, let the day's work speak in your place.",
+    "Imagine looking back tonight. Which worthwhile completed action would make the day meaningful?"
+  ]
+];
  function daily(d){if(!I.isDate(d))throw Error("Invalid date");const i=((I.dayNum(d)%maxims.length)+maxims.length)%maxims.length;return {theme:maxims[i][0],quote:maxims[i][1],prompt:maxims[i][2],index:i}}
  const yearOf=d=>Number(d.slice(0,4)),sum=a=>a.reduce((n,x)=>n+x,0),strength=l=>["upper","lower"].includes(l.id)&&l.stats.includes(0)&&I.full(l);
  function years(s,today){const earliest=Math.min(yearOf(s.start),...((s.workouts||[]).map(w=>yearOf(w.date))),...((s.metrics||[]).map(w=>yearOf(w.date))),...Object.values(s.milestones||{}).map(w=>yearOf(w.date)));return Array.from({length:Math.max(1,yearOf(today)-earliest+1)},(_,i)=>yearOf(today)-i)}
