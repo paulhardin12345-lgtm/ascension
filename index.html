@@ -189,14 +189,16 @@ const AscensionInsights=(()=>{
 /* Ascension planning and focus tools. No server, personal data or paid APIs. */
 const AscensionDuty=(()=>{
  const I=AscensionInsights;
- const modes={normal:{name:"Normal",description:"Balanced weekday study, four strength sessions, recovery and core habits."},finals:{name:"Finals",description:"120 minutes of study every day; two scheduled strength sessions, optional gentle recovery, shorter Czech and chess."},fitness:{name:"Fitness",description:"Four strength sessions, daily mobility and planned recovery; 30 minutes of weekday study."}};
+ const modes={normal:{name:"Normal",description:"Balanced weekday study, five weekly strength sessions, 30 minutes Czech daily, and 15 minutes chess."},finals:{name:"Finals",description:"120 minutes of study daily, five weekly strength sessions, 30 minutes Czech daily, and 10 minutes chess."},fitness:{name:"Fitness",description:"Five weekly strength sessions, daily mobility, planned recovery, 30 minutes of weekday study, 30 minutes Czech daily and 15 minutes chess."}};
  function modeAt(s,d){const keys=Object.keys(s.modeHistory||{}).filter(x=>x<=d).sort();return keys.length?s.modeHistory[keys.at(-1)]:"normal"}
- function planFor(d,mode="normal"){
-  const day=wd(d),base=[...core,...schedules[day]];
+ function revised(s,d){return !s||!s.scheduleRevisionDate||d>=s.scheduleRevisionDate}
+ function planFor(d,mode="normal",modern=true){
+  const day=wd(d);let base=[...core,...schedules[day]];
+  if(modern){base=base.map(x=>x.id==="czech"?{...x,desc:"30 minutes"}:x);if(day===6)base=base.map(x=>x.id==="optional"?q("upper","Upper-body accessory strength","Moderate accessory session; avoid repeating heavy Friday lower-body work",8,[0,1,5]):x)}
   if(mode==="normal")return base;
   if(mode==="finals"){
    let out=base.filter(q=>!["career","creative","communicate"].includes(q.id));
-   if(day===2||day===4){out=out.filter(q=>!["upper","lower"].includes(q.id));out.push(q("conditioning","Active recovery","20 minutes of gentle movement or mobility",6,[2,9,10]))}
+   if(!modern&&(day===2||day===4)){out=out.filter(q=>!["upper","lower"].includes(q.id));out.push(q("conditioning","Active recovery","20 minutes of gentle movement or mobility",6,[2,9,10]))}
    if(!out.some(q=>["cf","micro","research"].includes(q.id)))out.push(q("cf","Study for class","120 minutes, any subject",8,[15,4,19]));
    return out;
   }
@@ -207,24 +209,25 @@ const AscensionDuty=(()=>{
   }
   throw Error("Unknown schedule mode");
  }
- function spec(id,d,mode="normal"){
+ function spec(id,d,mode="normal",modern=true){
   const old=I.def(id,d);if(!old)return null;
   let goal=old.goal;
   if(["cf","micro","research"].includes(id)){if(mode==="finals")goal=120;if(mode==="fitness")goal=30}
-  if(mode==="finals"&&["chess","czech"].includes(id))goal=10;
+  if(id==="czech"&&modern)goal=30;
+  if(mode==="finals"&&(id==="chess"||(!modern&&id==="czech")))goal=10;
   if(mode==="fitness"&&["conditioning","rest"].includes(id))goal=30;
   return {...old,goal};
  }
- function knownQuest(s,id,d){return [...planFor(d,modeAt(s,d)),...sidequests].find(q=>q.id===id)}
- function measured(q,d,amount,mode){
-  const sp=spec(q.id,d,mode);if(!sp||typeof amount!=="number"||!Number.isFinite(amount)||amount<0||amount>sp.max||Math.abs(amount/sp.step-Math.round(amount/sp.step))>1e-6)throw Error("Enter a valid "+(sp?.unit||"amount")+".");
+ function knownQuest(s,id,d){return [...planFor(d,modeAt(s,d),revised(s,d)),...sidequests].find(q=>q.id===id)}
+ function measured(q,d,amount,mode,modern=true){
+  const sp=spec(q.id,d,mode,modern);if(!sp||typeof amount!=="number"||!Number.isFinite(amount)||amount<0||amount>sp.max||Math.abs(amount/sp.step-Math.round(amount/sp.step))>1e-6)throw Error("Enter a valid "+(sp?.unit||"amount")+".");
   return {...q,date:d,xp:I.earned(amount,sp.goal,q.xp),measurement:{amount,target:sp.goal,unit:sp.unit,maxXp:q.xp}};
  }
  function validMeasurement(s,l){
   if(l.measurement===undefined)return I.validMeasurement(l,()=>null);
-  const m=l.measurement,mode=modeAt(s,l.date),sp=spec(l.id,l.date,mode),q=knownQuest(s,l.id,l.date);
+  const m=l.measurement,mode=modeAt(s,l.date),sp=spec(l.id,l.date,mode,revised(s,l.date)),q=knownQuest(s,l.id,l.date);
   if(!m||!sp||!q)return false;
-  try{const expected=measured(q,l.date,m.amount,mode);return m.target===expected.measurement.target&&m.unit===sp.unit&&m.maxXp===q.xp&&l.xp===expected.xp&&JSON.stringify(l.stats)===JSON.stringify(q.stats)}catch{return false}
+  try{const expected=measured(q,l.date,m.amount,mode,revised(s,l.date));return m.target===expected.measurement.target&&m.unit===sp.unit&&m.maxXp===q.xp&&l.xp===expected.xp&&JSON.stringify(l.stats)===JSON.stringify(q.stats)}catch{return false}
  }
  function modeChange(s,today,mode){
   if(!Object.hasOwn(modes,mode))throw Error("Unknown schedule mode");
@@ -247,7 +250,7 @@ const AscensionDuty=(()=>{
   {id:"growth",name:"Planning and personal growth",ids:["plan","review","social","communicate","career","creative"]}
  ];
  function dayStats(s,d,area="all"){
-  const a=areas.find(x=>x.id===area)||areas[0],tasks=planFor(d,modeAt(s,d)).filter(q=>!a.ids||a.ids.includes(q.id));
+  const a=areas.find(x=>x.id===area)||areas[0],tasks=planFor(d,modeAt(s,d),revised(s,d)).filter(q=>!a.ids||a.ids.includes(q.id));
   const logs=s.logs.filter(l=>l.date===d),rows=tasks.map(q=>({q,l:logs.find(l=>l.id===q.id)}));
   const logged=rows.filter(x=>!!x.l).length;
   return {date:d,mode:modeAt(s,d),expected:rows.length,logged,completed:rows.filter(x=>I.full(x.l)).length,ratio:rows.length?Math.round(rows.reduce((n,x)=>n+I.completion(x.l),0)/rows.length*100):null,rows};
@@ -262,7 +265,7 @@ const AscensionDuty=(()=>{
   for(const l of s.logs)if(!l.measurement||l.measurement.amount>0)for(const i of l.stats)history[i].push(l.date);
   const all=attrs.map((name,i)=>{
    const last=history[i].sort().at(-1)||null,age=last?I.dayNum(today)-I.dayNum(last):null;
-   const planned=days.filter(d=>planFor(d,modeAt(s,d)).some(q=>q.stats.includes(i))).length;
+   const planned=days.filter(d=>planFor(d,modeAt(s,d),revised(s,d)).some(q=>q.stats.includes(i))).length;
    const active=new Set(history[i].filter(d=>days.includes(d))).size;
    return {id:i,name,last,age,planned,active,priority:planned>0&&(last===null?days.length>=3:age>=3)};
   });
@@ -284,7 +287,7 @@ const AscensionDuty=(()=>{
   return {value,count,done,ratio};
  }
  function focusOptions(s,d){
-  return planFor(d,modeAt(s,d)).filter(q=>spec(q.id,d,modeAt(s,d))?.unit==="min");
+  return planFor(d,modeAt(s,d),revised(s,d)).filter(q=>spec(q.id,d,modeAt(s,d),revised(s,d))?.unit==="min");
  }
  function validFocus(f,today,s){
   if(f===null)return true;
@@ -301,27 +304,29 @@ const AscensionDuty=(()=>{
  }
  function resumeFocus(f,now){return f?.status==="paused"?{...f,status:"running",deadline:now+f.remainingMs}:f}
  function finishFocus(f,now){return f?.status==="running"&&remaining(f,now)<=0?{...f,status:"finished",remainingMs:0,deadline:0}:f}
+ function migrateSchedule(s,today){if(s.scheduleRevisionDate===undefined){const locked=(Array.isArray(s.logs)&&s.logs.some(l=>l?.date===today))||s.focus?.date===today;s.scheduleRevisionDate=locked?I.dayIso(I.dayNum(today)+1):today}}
  function validate(s,today){
+  if(!I.isDate(s.scheduleRevisionDate)||s.scheduleRevisionDate<s.start||I.dayNum(s.scheduleRevisionDate)>I.dayNum(today)+1)throw Error("Invalid schedule revision");
   const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
   if(!obj(s.modeHistory)||Object.keys(s.modeHistory).length>10000||!Object.entries(s.modeHistory).every(([d,m])=>I.isDate(d)&&d>=s.start&&I.dayNum(d)<=I.dayNum(today)+1&&Object.hasOwn(modes,m)))throw Error("Invalid schedule history");
   if(!Array.isArray(s.objectives)||s.objectives.length>100||!s.objectives.every(o=>validObjective(o,today))||new Set(s.objectives.map(o=>o.id)).size!==s.objectives.length)throw Error("Invalid objectives");
   if(!validFocus(s.focus,today,s))throw Error("Invalid focus timer");
  }
- return {modes,modeAt,planFor,spec,knownQuest,measured,validMeasurement,modeChange,areas,dayStats,heatmap,neglect,objectiveTypes,validObjective,objectiveProgress,focusOptions,startFocus,remaining,pauseFocus,resumeFocus,finishFocus,validate};
+ return {modes,modeAt,revised,migrateSchedule,planFor,spec,knownQuest,measured,validMeasurement,modeChange,areas,dayStats,heatmap,neglect,objectiveTypes,validObjective,objectiveProgress,focusOptions,startFocus,remaining,pauseFocus,resumeFocus,finishFocus,validate};
 })();
 </script>
 <script>function appMain(){
 'use strict';
 const sum=a=>a.reduce((n,x)=>n+x.xp,0),sx=(i,a=state.logs)=>sum(a.filter(x=>x.stats.includes(i)));
 const I=AscensionInsights,D=AscensionDuty;
-const fresh=()=>({start:date(),logs:[],wins:{},custom:[],notes:{},attempts:[],raider:{outcomes:[]},milestones:{},metrics:[],aiReports:{},modeHistory:{},objectives:[],focus:null}),key='ascension-portable-v1';
+const fresh=()=>({start:date(),logs:[],wins:{},custom:[],notes:{},attempts:[],raider:{outcomes:[]},milestones:{},metrics:[],aiReports:{},modeHistory:{},objectives:[],focus:null,scheduleRevisionDate:date()}),key='ascension-portable-v1';
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state=fresh(),tab='quests',selected=null,promotion=null,showExtras=false,botPending=false,notice='',storage=true,saveEpoch=0;
 function valid(s){
  const day=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(dn(x))&&iso(dn(x))===x;
  const record=x=>x&&typeof x==='object'&&!Array.isArray(x);
  const quest=x=>record(x)&&typeof x.id==='string'&&x.id.length>0&&typeof x.name==='string'&&typeof x.desc==='string'&&Number.isInteger(x.xp)&&x.xp>=0&&x.xp<=30&&Array.isArray(x.stats)&&x.stats.length&&new Set(x.stats).size===x.stats.length&&x.stats.every(i=>Number.isInteger(i)&&i>=0&&i<31);
- if(record(s)){s.modeHistory??={};s.objectives??=[];s.focus??=null;D.validate(s,date())}
+ if(record(s)){s.modeHistory??={};s.objectives??=[];s.focus??=null;D.migrateSchedule(s,date());D.validate(s,date())}
  if(!record(s)||!day(s.start)||s.start>date()||!Array.isArray(s.logs)||s.logs.length>100000||!Array.isArray(s.custom)||s.custom.length>200||!s.logs.every(x=>quest(x)&&day(x.date)&&x.date>=s.start&&x.date<=date()&&D.validMeasurement(s,x))||!s.custom.every(x=>quest(x)&&x.xp>0&&x.measurement===undefined)||new Set(s.logs.map(x=>x.date+'|'+x.id)).size!==s.logs.length||!record(s.wins)||!record(s.notes))throw Error('Invalid save');
  if(!Object.entries(s.wins).every(([k,v])=>/^\d+$/.test(k)&&typeof v==='boolean')||!Object.entries(s.notes).every(([k,v])=>day(k)&&k>=s.start&&k<=date()&&typeof v==='string'&&v.length<=20000))throw Error('Invalid history');
  s.attempts??=[];s.raider??={outcomes:[]};
@@ -340,7 +345,7 @@ function valid(s){
  if(!record(s.milestones)||!Object.entries(s.milestones).every(([k,v])=>achievementList({logs:[]}).some(a=>a.id===k&&a.manual)&&record(v)&&day(v.date)&&v.date<=date()&&typeof v.note==='string'&&v.note.trim().length>0&&v.note.length<=240))throw Error('Invalid milestone records');
  return s
 }
-try{const raw=localStorage.getItem(key);if(raw)state=valid(JSON.parse(raw))}catch(e){storage=false;notice='Previous save unreadable. Import a valid backup.'}
+try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw),needsMigration=parsed.scheduleRevisionDate===undefined;state=valid(parsed);if(needsMigration)save()}}catch(e){storage=false;notice='Previous save unreadable. Import a valid backup.'}
 function save(){try{localStorage.setItem(key,JSON.stringify(state));storage=true}catch{storage=false}}
 const total=()=>sum(state.logs)+100*Object.values(state.wins).filter(Boolean).length+state.attempts.filter(x=>x.won).reduce((n,a)=>n+bossAt(a.boss).reward,0),level=()=>1+Math.floor(total()/250),won=()=>state.attempts.filter(a=>a.won).length;
 function progress(t){if(!t)return{body:false,chess:false,logic:false,failed:false,score:0,done:false,status:'pending'};const r=rules(t.boss),qs=questions(t.date,t.boss,t.logic?.version??1),a=t.logic?.answers||[],score=a.reduce((n,x,i)=>n+(qs[i]?.correct===x?1:0),0),done=!!t.logic&&(t.logic.finished||a.length===qs.length||Date.now()>=t.logic.started+r.seconds*1000),body=t.pushups!==undefined&&t.pushups>=r.reps,h=ChessCore.replay(t.chess),status=ChessCore.status(h),logic=done&&score>=Math.ceil(qs.length*r.accuracy);return {body,chess:status==='pass',logic,failed:(t.pushups!==undefined&&!body)||['fail','draw'].includes(status)||(done&&!logic),score,done,status}}
@@ -349,8 +354,8 @@ function commitTrial(mode,t){const v=view(mode);if(!v.available||t.date!==date()
 function conclude(mode){const v=view(mode);if(!v.available||(!v.cleared&&!v.p.failed))return;const victory=v.cleared&&v.qualified,result={date:date(),won:victory,reason:v.cleared?'duel':'trial',...(v.cleared?{power:v.power}:{})};if(v.daily){result.enemy=v.foe.id;state.raider.outcomes.push(result);if(victory&&!state.logs.some(x=>x.id==='raider-victory'&&x.date===date()))state.logs.push({...q('raider-victory',v.foe.name+' defeated','Daily hunt victory',v.foe.reward,[8,5]),date:date()})}else{result.boss=v.foe.id;state.attempts.push(result)}change(victory?'VICTORY · +'+v.foe.reward+' XP':'Defeat · progress retained.');}
 const bar=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`;const app=document.querySelector('#app');
 function change(msg=''){notice=msg;save();render()}
-const dailyQuests=()=>D.planFor(date(),D.modeAt(state,date())),allQuests=()=>[...dailyQuests(),...sidequests.filter(x=>!dailyQuests().some(y=>y.id===x.id)),...state.custom];
-function questHtml(x){const done=state.logs.find(l=>l.id===x.id&&l.date===date()),spec=D.spec(x.id,date(),D.modeAt(state,date()));if(spec)return measuredQuestHtml(x,done,spec);return `<div class="quest"><button data-q="${E(x.id)}" class="${done?'on':''}" aria-label="${done?'Undo':'Complete'} ${E(x.name)}">${done?'✓':'+'}</button><div class="desc"><b>${E(done?.name||x.name)}</b><div class="muted">${E(done?.desc||x.desc)}</div><small>${(done?.stats||x.stats).map(i=>attrs[i]).join(' · ')}</small></div>${!done&&['upper','lower'].includes(x.id)?`<button data-rest="${x.id}" title="Recovery instead">☾</button>`:''}<span class="tag">+${x.xp}</span></div>`}
+const dailyQuests=()=>D.planFor(date(),D.modeAt(state,date()),D.revised(state,date())),allQuests=()=>[...dailyQuests(),...sidequests.filter(x=>!dailyQuests().some(y=>y.id===x.id)),...state.custom];
+function questHtml(x){const done=state.logs.find(l=>l.id===x.id&&l.date===date()),spec=D.spec(x.id,date(),D.modeAt(state,date()),D.revised(state,date()));if(spec)return measuredQuestHtml(x,done,spec);return `<div class="quest"><button data-q="${E(x.id)}" class="${done?'on':''}" aria-label="${done?'Undo':'Complete'} ${E(x.name)}">${done?'✓':'+'}</button><div class="desc"><b>${E(done?.name||x.name)}</b><div class="muted">${E(done?.desc||x.desc)}</div><small>${(done?.stats||x.stats).map(i=>attrs[i]).join(' · ')}</small></div>${!done&&['upper','lower'].includes(x.id)?`<button data-rest="${x.id}" title="Recovery instead">☾</button>`:''}<span class="tag">+${x.xp}</span></div>`}
 const pieceNames={K:'Masked king',Q:'Flame-heart queen',R:'Tower rook',B:'Priest bishop',N:'Warhorse knight',P:'Shield pawn',k:'Demon king',q:'Witch queen',r:'Golem rook',b:'Cultist bishop',n:'Stag knight',p:'Goblin pawn'};
 function pieceHtml(p){return p==='.'?'':`<svg class="piece ${p===p.toUpperCase()?'white':'black'}" viewBox="0 0 64 64" aria-hidden="true"><use href="#${p===p.toUpperCase()?'w':'b'}${p.toLowerCase()}"></use></svg>`}
 function chessHtml(t,v){const h=ChessCore.replay(t.chess),s=h.at(-1),legal=selected===null?[]:ChessCore.legal(s).filter(m=>m[0]===selected),lock=!v.available||v.p.failed||v.p.status!=='pending'||s.t===-1;let cells='';for(let r=0;r<8;r++)for(let f=0;f<8;f++){const i=r*16+f,p=s.b[i],label=ChessCore.sq(i),target=legal.some(m=>m[1]===i);cells+=`<button data-square="${i}" aria-label="${label}${p!=='.'?' '+pieceNames[p]:''}" class="square ${(r+f)%2?'dark':'light'} ${selected===i?'selected':''} ${target?'target':''}" ${lock?'disabled':''}>${pieceHtml(p)}${f===0?`<span class="rank">${8-r}</span>`:''}${r===7?`<span class="file">${'abcdefgh'[f]}</span>`:''}</button>`}return `<p class="muted">${v.p.status==='pass'?'Checkmate — victory':v.p.status==='draw'?'Draw — trial not cleared':v.p.status==='fail'?'Defeat':s.t===-1?'Opponent thinking…':ChessCore.checked(s)?'White to move · check':'White to move'}</p><div class="boardframe"><div class="board">${cells}</div></div>${promotion?`<div class="panel promotion" role="dialog" aria-label="Choose pawn promotion"><h3>Choose promotion</h3><div class="promote">${['q','r','b','n'].map(x=>`<button data-promote="${x}" ${lock?'disabled':''}>${pieceHtml(x.toUpperCase())}<span>${{q:'Queen',r:'Rook',b:'Bishop',n:'Knight'}[x]}</span></button>`).join('')}</div><button id="cancelPromo">Cancel</button></div>`:''}<p class="muted moves">${E(t.chess.join(' ')||'Standard starting position')}</p>`}
@@ -403,7 +408,7 @@ function measuredQuestHtml(q,log,spec){
  return '<div class="quant-quest"><div class="row"><div class="desc"><b>'+E(q.name)+'</b><p class="muted">'+(q.id==="sleep"?"Aim for 8–9 hours; XP capped at 8.":"Target: "+spec.goal+" "+spec.unit)+'</p><small>'+q.stats.map(i=>attrs[i]).join(' · ')+'</small></div><span class="tag">'+(log?log.xp:0)+'/'+q.xp+' XP</span></div>'+bar(pct)+'<div class="row"><span class="muted">'+(m?I.fmt(m.amount)+' / '+m.target+' '+m.unit:log?"Previously checked complete; amount unknown":"No amount recorded")+'</span><b>'+pct+'%</b></div><div class="quant-entry"><label for="amount-'+q.id+'" class="sr-only">'+E(q.name)+' actual '+spec.unit+'</label><input id="amount-'+q.id+'" type="number" inputmode="decimal" min="0" max="'+spec.max+'" step="'+spec.step+'" value="'+(m?m.amount:"")+'" placeholder="'+spec.unit+' completed"><button data-quant="'+q.id+'">Save</button>'+(log?'<button data-clearquant="'+q.id+'" '+(locked?"disabled":"")+' aria-label="Clear '+E(q.name)+'">Clear</button>':'')+'</div>'+(locked?'<small>Friday victory recorded; earned XP cannot be reduced today.</small>':'')+'</div>';
 }
 let reportOffset=0,chartKind="study",chartDays=30,metricKind="bench";
-function scheduledFor(d){return D.planFor(d,D.modeAt(state,d))}
+function scheduledFor(d){return D.planFor(d,D.modeAt(state,d),D.revised(state,d))}
 function knownQuest(id,d){return D.knownQuest(state,id,d)}
 function reportWeek(){return I.week(state,date(),reportOffset,scheduledFor)}
 function shortDate(d){return new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:"UTC"})}
@@ -434,11 +439,11 @@ function progressionHtml(){
 }
 function insightClick(b){
  if(b.dataset.quant||b.dataset.clearquant){
-  const id=b.dataset.quant||b.dataset.clearquant,q=allQuests().find(x=>x.id===id),spec=D.spec(id,date(),D.modeAt(state,date()));if(!q||!spec)return true;
+  const id=b.dataset.quant||b.dataset.clearquant,q=allQuests().find(x=>x.id===id),spec=D.spec(id,date(),D.modeAt(state,date()),D.revised(state,date()));if(!q||!spec)return true;
   const old=state.logs.find(l=>l.id===id&&l.date===date()),locked=!!old&&state.attempts.some(a=>a.date===date()&&a.won);
   if(b.dataset.clearquant){if(old&&!locked&&confirm("Clear this quantity and its XP?")){state.logs=state.logs.filter(l=>l.id!==id||l.date!==date());change("Quantity cleared.")}return true}
   const input=document.getElementById("amount-"+id);if(!input||!input.value.trim()||!input.checkValidity()){input?.reportValidity();return true}
-  try{const entry=D.measured(q,date(),Number(input.value),D.modeAt(state,date()));if(locked&&(entry.xp<old.xp||I.full(old)&&!I.full(entry)))return change("Friday victory recorded; today’s earned XP cannot be reduced.");
+  try{const entry=D.measured(q,date(),Number(input.value),D.modeAt(state,date()),D.revised(state,date()));if(locked&&(entry.xp<old.xp||I.full(old)&&!I.full(entry)))return change("Friday victory recorded; today’s earned XP cannot be reduced.");
    if(old&&!old.measurement&&entry.xp<old.xp&&!confirm("Replace the previous completed checkbox with this measured amount? XP will be adjusted."))return true;
    state.logs=I.replaceLog(state.logs,entry);change("Saved "+I.fmt(entry.measurement.amount)+" "+spec.unit+" · "+entry.xp+"/"+q.xp+" XP.");
   }catch(err){notice=err.message;document.querySelector("#notice").textContent=notice}return true;
@@ -464,11 +469,11 @@ document.addEventListener("change",e=>{if(e.target.id==="trendKind"){chartKind=e
 /* Duty dashboard and focus timer UI. */
 let heatArea="all",heatDay=date(),goalType="manual",focusQuest="",focusMinutes=25,audioCtx=null,wakeLock=null,wantsWake=false;
 function currentMode(d=date()){return D.modeAt(state,d)}
-function specFor(id,d=date()){return D.spec(id,d,currentMode(d))}
+function specFor(id,d=date()){return D.spec(id,d,currentMode(d),D.revised(state,d))}
 function modeHtml(){
  const now=date(),tomorrow=I.dayIso(I.dayNum(now)+1),current=currentMode(),next=currentMode(tomorrow);
  const locked=state.logs.some(l=>l.date===now)||!!(state.focus&&state.focus.date===now);
- return '<div class="panel mode-panel"><div class="eyebrow">DUTY · DAILY ORDERS</div><div class="row"><h3>Schedule mode</h3><span class="tag">'+D.modes[current].name+'</span></div><div class="mode-options">'+Object.entries(D.modes).map(([id,m])=>'<button data-mode="'+id+'" class="'+(id===current?"on":"")+'">'+m.name+'</button>').join("")+'</div><p class="muted">'+D.modes[current].description+'</p>'+(next!==current?'<p class="gold space">Tomorrow: '+D.modes[next].name+'</p>':'')+'<small>'+ (locked?"Today’s targets are locked because activity or a focus timer has been recorded. Mode changes apply tomorrow.":"Switch before logging activity to apply the mode today.")+'</small></div>';
+ return '<div class="panel mode-panel"><div class="eyebrow">DUTY · DAILY ORDERS</div><div class="row"><h3>Schedule mode</h3><span class="tag">'+D.modes[current].name+'</span></div><div class="mode-options">'+Object.entries(D.modes).map(([id,m])=>'<button data-mode="'+id+'" class="'+(id===current?"on":"")+'">'+m.name+'</button>').join("")+'</div><p class="muted">'+(D.revised(state,now)?D.modes[current].description:'Previous schedule retained today to preserve recorded progress; five strength sessions and 30 minutes of Czech apply from '+state.scheduleRevisionDate+'.')+'</p>'+(next!==current?'<p class="gold space">Tomorrow: '+D.modes[next].name+'</p>':'')+'<small>'+ (locked?"Today’s targets are locked because activity or a focus timer has been recorded. Mode changes apply tomorrow.":"Switch before logging activity to apply the mode today.")+'</small></div>';
 }
 function heatColor(day){return day.outside?"outside":!day.expected?"none":!day.logged?"unlogged":day.ratio===0?"zero":day.ratio<=25?"low":day.ratio<=50?"mid":day.ratio<=75?"high":"full"}
 function heatHtml(){
@@ -538,7 +543,7 @@ function dutyClick(b){
   if(old&&!old.measurement)return change("This quest has an older checkbox-only completion. Enter its actual total manually, then dismiss this timer.");
   const amount=(old?.measurement?.amount||0)+f.totalMs/60000;if(amount>sp.max)return change("This would exceed the allowed daily amount. Enter the correct total manually.");
   if(!confirm("Add "+f.totalMs/60000+" minutes to "+q.name+"? Confirm that this time was actually spent on the activity and not already logged."))return true;
-  state.logs=I.replaceLog(state.logs,D.measured(q,f.date,amount,currentMode(f.date)));state.focus=null;stopFocusEffects();change("Focus time logged.");return true;
+  state.logs=I.replaceLog(state.logs,D.measured(q,f.date,amount,currentMode(f.date),D.revised(state,f.date)));state.focus=null;stopFocusEffects();change("Focus time logged.");return true;
  }
  if(b.id==="nativeFocusAlarm"){focusTick();if(state.focus?.status==="running"){const url=nativeTimerURL(state.focus);window.location.href=url}return true}
  if(b.id==="testChime"){if(!unlockAudio()){change("Audio is not supported in this browser.");return true}const play=()=>{chime();document.querySelector("#notice").textContent="Test chime sent. Check your volume."};if(audioCtx?.state==="running")play();else audioCtx?.resume().then(play).catch(()=>{document.querySelector("#notice").textContent="Sound unavailable. Use your device’s Clock timer."});return true}
@@ -554,7 +559,7 @@ function queueBot(){if(botPending||!['boss','hunt'].includes(tab))return;const m
 function clearTransient(){stopFocusEffects();heatArea='all';heatDay=date();goalType='manual';focusQuest='';focusMinutes=25;saveEpoch++;botPending=false;reportOffset=0;chartKind='study';chartDays=30;metricKind='bench';showExtras=false;selected=null;promotion=null}
 function resetCharacter(){if(!confirm('Reset all Ascension progress on this browser? This cannot be undone without an exported backup.'))return;state=fresh();clearTransient();tab='quests';change('Fresh start · Level 1, 0 earned XP.');if(!storage){notice='Reset in memory, but browser storage is unavailable. Clear this website’s storage in your browser to persist it.';document.querySelector('#notice').textContent=notice}}
 function restore(raw){try{const s=valid(JSON.parse(raw));if(confirm('Replace current character progress?')){state=s;clearTransient();change('Character restored.')}}catch(e){notice='Invalid save: '+e.message;render()}}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.tab){tab=b.dataset.tab;selected=null;promotion=null;notice='';render();return}if(b.id==='resetCharacter'){resetCharacter();return}if(dutyClick(b))return;if(insightClick(b))return;if(b.dataset.record||b.dataset.unrecord){const id=b.dataset.record||b.dataset.unrecord,a=achievementList(state).find(x=>x.id===id&&x.manual);if(!a)return;if(b.dataset.unrecord){if(a.record&&confirm('Remove this milestone record?')){delete state.milestones[id];change('Milestone removed.')}return}const note=document.getElementById('milestone-'+id)?.value.trim();if(a.record)return;if(!note){const input=document.getElementById('milestone-'+id);input?.setCustomValidity('Enter a short note describing your accomplishment.');input?.reportValidity();input?.addEventListener('input',()=>input.setCustomValidity(''),{once:true});return}state.milestones??={};state.milestones[id]={date:date(),note:note.slice(0,240)};change('Achievement recorded: '+a.name);return}if(b.dataset.q||b.dataset.rest){const id=b.dataset.q||b.dataset.rest,x=allQuests().find(q=>q.id===id);if(!x||D.spec(id,date(),D.modeAt(state,date())))return;const i=state.logs.findIndex(l=>l.date===date()&&l.id===id);if(i>=0){if(state.attempts.some(a=>a.date===date()&&a.won))return change('Victory recorded; today’s completed quests are locked.');state.logs.splice(i,1);change('Quest undone.')}else{state.logs.push({...x,...(b.dataset.rest?{name:'Planned recovery',desc:'Recovery in place of strength training',stats:[9,10,5]}:{}),date:date()});change('+'+x.xp+' XP')}return}if(b.id==='extras'){showExtras=!showExtras;render();return}if(b.id==='add'){const name=document.querySelector('#name').value.trim();if(name&&state.custom.length<200){state.custom.push(q('c-'+crypto.randomUUID(),name,'Personal quest',+document.querySelector('#xp').value,[+document.querySelector('#stat').value]));change('Quest added.')}return}if(b.id==='saveNote'){state.notes[date()]=document.querySelector('#note').value;change('Journal saved.');return}if(b.id==='export'){const raw=JSON.stringify(state);document.querySelector('#backup').value=raw;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='ascension-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}if(b.id==='import'){restore(document.querySelector('#backup').value);return}if(b.dataset.choose){if(!view('hunt').foe&&view('hunt').available&&[-2,-3,-4].includes(+b.dataset.choose)){state.raider.trial={date:date(),boss:+b.dataset.choose,chess:[]};selected=null;promotion=null;change('Opponent selected.')}return}if(!['boss','hunt'].includes(tab))return;const v=view(tab);if(!v.foe||!v.available)return;const t=v.t||{date:date(),boss:v.foe.id,chess:[]};if(b.id==='submitReps'){const input=document.querySelector('#reps').value,n=+input;if(input.trim()&&Number.isInteger(n)&&n>=0&&n<=500&&confirm('Submit final rep count?'))commitTrial(tab,{...t,pushups:n});return}if(b.id==='startLogic'){commitTrial(tab,{...t,logic:{started:Date.now(),answers:[],version:2}});return}if(b.dataset.answer!==undefined){const l=t.logic;if(l&&!v.p.done&&Date.now()<l.started+rules(t.boss).seconds*1000){const a=[...l.answers,+b.dataset.answer];commitTrial(tab,{...t,logic:{...l,answers:a,finished:a.length===rules(t.boss).count}})}return}if(b.id==='duel'){conclude(tab);return}if(b.id==='cancelPromo'){promotion=null;render();return}if(b.dataset.square!==undefined||b.dataset.promote){const s=ChessCore.replay(t.chess).at(-1);if(s.t!==1||v.p.status!=='pending'||v.p.failed)return;const ls=ChessCore.legal(s);let m;if(b.dataset.promote&&promotion){m=ls.find(x=>x[0]===promotion.from&&x[1]===promotion.to&&x[2]===b.dataset.promote)}else if(b.dataset.square!==undefined&&!promotion){const i=+b.dataset.square,p=s.b[i];if(p!=='.'&&p===p.toUpperCase()){selected=selected===i?null:i;render();return}const options=ls.filter(x=>x[0]===selected&&x[1]===i);if(options.some(x=>x[2])){promotion={from:selected,to:i};render();document.querySelector('.promotion')?.scrollIntoView({block:'nearest'});return}m=options[0]}if(m){selected=null;promotion=null;commitTrial(tab,{...t,chess:[...t.chess,ChessCore.san(s,m)]})}else{selected=null;promotion=null;render()}}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.tab){tab=b.dataset.tab;selected=null;promotion=null;notice='';render();return}if(b.id==='resetCharacter'){resetCharacter();return}if(dutyClick(b))return;if(insightClick(b))return;if(b.dataset.record||b.dataset.unrecord){const id=b.dataset.record||b.dataset.unrecord,a=achievementList(state).find(x=>x.id===id&&x.manual);if(!a)return;if(b.dataset.unrecord){if(a.record&&confirm('Remove this milestone record?')){delete state.milestones[id];change('Milestone removed.')}return}const note=document.getElementById('milestone-'+id)?.value.trim();if(a.record)return;if(!note){const input=document.getElementById('milestone-'+id);input?.setCustomValidity('Enter a short note describing your accomplishment.');input?.reportValidity();input?.addEventListener('input',()=>input.setCustomValidity(''),{once:true});return}state.milestones??={};state.milestones[id]={date:date(),note:note.slice(0,240)};change('Achievement recorded: '+a.name);return}if(b.dataset.q||b.dataset.rest){const id=b.dataset.q||b.dataset.rest,x=allQuests().find(q=>q.id===id);if(!x||D.spec(id,date(),D.modeAt(state,date()),D.revised(state,date())))return;const i=state.logs.findIndex(l=>l.date===date()&&l.id===id);if(i>=0){if(state.attempts.some(a=>a.date===date()&&a.won))return change('Victory recorded; today’s completed quests are locked.');state.logs.splice(i,1);change('Quest undone.')}else{state.logs.push({...x,...(b.dataset.rest?{name:'Planned recovery',desc:'Recovery in place of strength training',stats:[9,10,5]}:{}),date:date()});change('+'+x.xp+' XP')}return}if(b.id==='extras'){showExtras=!showExtras;render();return}if(b.id==='add'){const name=document.querySelector('#name').value.trim();if(name&&state.custom.length<200){state.custom.push(q('c-'+crypto.randomUUID(),name,'Personal quest',+document.querySelector('#xp').value,[+document.querySelector('#stat').value]));change('Quest added.')}return}if(b.id==='saveNote'){state.notes[date()]=document.querySelector('#note').value;change('Journal saved.');return}if(b.id==='export'){const raw=JSON.stringify(state);document.querySelector('#backup').value=raw;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='ascension-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}if(b.id==='import'){restore(document.querySelector('#backup').value);return}if(b.dataset.choose){if(!view('hunt').foe&&view('hunt').available&&[-2,-3,-4].includes(+b.dataset.choose)){state.raider.trial={date:date(),boss:+b.dataset.choose,chess:[]};selected=null;promotion=null;change('Opponent selected.')}return}if(!['boss','hunt'].includes(tab))return;const v=view(tab);if(!v.foe||!v.available)return;const t=v.t||{date:date(),boss:v.foe.id,chess:[]};if(b.id==='submitReps'){const input=document.querySelector('#reps').value,n=+input;if(input.trim()&&Number.isInteger(n)&&n>=0&&n<=500&&confirm('Submit final rep count?'))commitTrial(tab,{...t,pushups:n});return}if(b.id==='startLogic'){commitTrial(tab,{...t,logic:{started:Date.now(),answers:[],version:2}});return}if(b.dataset.answer!==undefined){const l=t.logic;if(l&&!v.p.done&&Date.now()<l.started+rules(t.boss).seconds*1000){const a=[...l.answers,+b.dataset.answer];commitTrial(tab,{...t,logic:{...l,answers:a,finished:a.length===rules(t.boss).count}})}return}if(b.id==='duel'){conclude(tab);return}if(b.id==='cancelPromo'){promotion=null;render();return}if(b.dataset.square!==undefined||b.dataset.promote){const s=ChessCore.replay(t.chess).at(-1);if(s.t!==1||v.p.status!=='pending'||v.p.failed)return;const ls=ChessCore.legal(s);let m;if(b.dataset.promote&&promotion){m=ls.find(x=>x[0]===promotion.from&&x[1]===promotion.to&&x[2]===b.dataset.promote)}else if(b.dataset.square!==undefined&&!promotion){const i=+b.dataset.square,p=s.b[i];if(p!=='.'&&p===p.toUpperCase()){selected=selected===i?null:i;render();return}const options=ls.filter(x=>x[0]===selected&&x[1]===i);if(options.some(x=>x[2])){promotion={from:selected,to:i};render();document.querySelector('.promotion')?.scrollIntoView({block:'nearest'});return}m=options[0]}if(m){selected=null;promotion=null;commitTrial(tab,{...t,chess:[...t.chess,ChessCore.san(s,m)]})}else{selected=null;promotion=null;render()}}});
 document.addEventListener('change',async e=>{if(e.target.id==='file'&&e.target.files[0])restore(await e.target.files[0].text())});let day=date();setInterval(()=>{focusTick();if(day!==date()){day=date();selected=null;promotion=null;render()}for(const mode of ['boss','hunt']){const t=mode==='boss'?state.trial:state.raider.trial;if(t?.date===date()&&t.logic&&!t.logic.finished&&Date.now()>=t.logic.started+rules(t.boss).seconds*1000){const v=view(mode);if(v.available&&v.t){commitTrial(mode,{...t,logic:{...t.logic,finished:true}});return}}}if(!['boss','hunt'].includes(tab))return;const v=view(tab),t=v.t;if(!t?.logic||!v.available||t.logic.finished)return;const left=Math.max(0,Math.ceil((t.logic.started+rules(t.boss).seconds*1000-Date.now())/1000)),el=document.querySelector('#countdown');if(el)el.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(!left)commitTrial(tab,{...t,logic:{...t.logic,finished:true}})},500);render();
 }
 appMain();
