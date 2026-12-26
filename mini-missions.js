@@ -106,9 +106,9 @@ const AscensionMissions=(()=>{
  function fresh(d){return {date:d,round:0,matched:[],mistakes:0,streak:0,best:0,spoken:[]}}
  const unique=(a,n)=>Array.isArray(a)&&a.length<=n&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
  function validProgress(p,today){return p===null||!!p&&I.isDate(p.date)&&p.date<=today&&Number.isInteger(p.round)&&p.round>=0&&p.round<3&&unique(p.matched,5)&&unique(p.spoken,4)&&[p.mistakes,p.streak,p.best].every(v=>Number.isInteger(v)&&v>=0&&v<=100000)&&p.streak<=p.matched.length&&p.best<=5&&p.best>=p.streak}
- function validLog(l){if(!l.id.startsWith("mini-"))return true;const word=/^mini-cz-word-[1-3]$/.test(l.id),speaking=l.id===speakId;return l.measurement===undefined&&(word?l.xp===2&&JSON.stringify(l.stats)==="[13,4]":speaking&&l.xp===3&&JSON.stringify(l.stats)==="[13,22,8]")}
+ function validLog(l){if(!l.id.startsWith("mini-"))return true;const word=/^mini-cz-word-[1-3]$/.test(l.id),speaking=l.id===speakId;return l.measurement===undefined&&(word?(l.xp===1||l.xp===2)&&JSON.stringify(l.stats)==="[13,4]":speaking&&(l.xp===1||l.xp===3)&&JSON.stringify(l.stats)==="[13,22,8]")}
  function reward(logs,d,id){if(logs.some(l=>l.date===d&&l.id===id))return null;if(!/^mini-cz-word-[1-3]$/.test(id)&&id!==speakId)throw Error("Unknown mission");const speaking=id===speakId;
- return {id,date:d,name:speaking?"Czech mirror speaking":"Czech Word Busters · "+id.at(-1),desc:speaking?"Four spoken sentences and body-language practice":"Five vocabulary pairs matched",xp:speaking?3:2,stats:speaking?[13,22,8]:[13,4]}}
+ return {id,date:d,name:speaking?"Czech mirror speaking":"Czech Word Busters · "+id.at(-1),desc:speaking?"Four spoken sentences and body-language practice":"Five vocabulary pairs matched",xp:1,stats:speaking?[13,22,8]:[13,4]}}
  function match(p,cz,en){if(!Number.isInteger(cz)||!Number.isInteger(en)||cz<0||cz>4||en<0||en>4||p.matched.includes(cz)||p.matched.includes(en))return {p,kind:"ignored"};
   if(cz!==en)return {p:{...p,mistakes:Math.min(100000,p.mistakes+1),streak:0},kind:"wrong"};
   const matched=[...p.matched,cz],streak=p.streak+1;return {p:{...p,matched,streak,best:Math.max(p.best,streak)},kind:matched.length===5?"complete":"correct"};
