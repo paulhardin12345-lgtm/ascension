@@ -4,13 +4,15 @@ const AscensionDuty=(()=>{
  const modes={normal:{name:"Normal",description:"Balanced weekday study, five weekly strength sessions, 30 minutes Czech daily, and 15 minutes chess."},finals:{name:"Finals",description:"120 minutes of study daily, five weekly strength sessions, 30 minutes Czech daily, and 10 minutes chess."},fitness:{name:"Fitness",description:"Five weekly strength sessions, daily mobility, planned recovery, 30 minutes of weekday study, 30 minutes Czech daily and 15 minutes chess."}};
  function modeAt(s,d){const keys=Object.keys(s.modeHistory||{}).filter(x=>x<=d).sort();return keys.length?s.modeHistory[keys.at(-1)]:"normal"}
  function revised(s,d){return !s||!s.scheduleRevisionDate||d>=s.scheduleRevisionDate}
- function planFor(d,mode="normal",modern=true){
+ function strengthRevised(s,d){return !s||!s.scheduleRevisionDate||d>=(s.strengthRevisionDate||s.scheduleRevisionDate)}
+ function planFor(d,mode="normal",modern=true,strengthModern=modern){
   const day=wd(d);let base=[...core,...schedules[day]];
-  if(modern){base=base.map(x=>x.id==="czech"?{...x,desc:"30 minutes"}:x);if(day===6)base=base.map(x=>x.id==="optional"?q("upper","Upper-body accessory strength","Moderate accessory session; avoid repeating heavy Friday lower-body work",8,[0,1,5]):x)}
+  if(modern)base=base.map(x=>x.id==="czech"?{...x,desc:"30 minutes"}:x);
+  if(strengthModern&&day===6)base=base.map(x=>x.id==="optional"?q("upper","Upper-body accessory strength","Moderate accessory session; avoid repeating heavy Friday lower-body work",8,[0,1,5]):x);
   if(mode==="normal")return base;
   if(mode==="finals"){
    let out=base.filter(q=>!["career","creative","communicate"].includes(q.id));
-   if(!modern&&(day===2||day===4)){out=out.filter(q=>!["upper","lower"].includes(q.id));out.push(q("conditioning","Active recovery","20 minutes of gentle movement or mobility",6,[2,9,10]))}
+   if(!strengthModern&&(day===2||day===4)){out=out.filter(q=>!["upper","lower"].includes(q.id));out.push(q("conditioning","Active recovery","20 minutes of gentle movement or mobility",6,[2,9,10]))}
    if(!out.some(q=>["cf","micro","research"].includes(q.id)))out.push(q("cf","Study for class","120 minutes, any subject",8,[15,4,19]));
    return out;
   }
@@ -30,7 +32,7 @@ const AscensionDuty=(()=>{
   if(mode==="fitness"&&["conditioning","rest"].includes(id))goal=30;
   return {...old,goal};
  }
- function knownQuest(s,id,d){const planned=planFor(d,modeAt(s,d),revised(s,d));return [...planned,...sidequests].find(q=>q.id===id)||(id==="cf"&&!planned.some(q=>["cf","micro","research"].includes(q.id))?schedules[1].find(q=>q.id==="cf"):undefined)}
+ function knownQuest(s,id,d){const planned=planFor(d,modeAt(s,d),revised(s,d),strengthRevised(s,d));return [...planned,...sidequests].find(q=>q.id===id)||(id==="cf"&&!planned.some(q=>["cf","micro","research"].includes(q.id))?schedules[1].find(q=>q.id==="cf"):undefined)||(id==="conditioning"&&!revised(s,d)&&strengthRevised(s,d)?planFor(d,modeAt(s,d),false,false).find(q=>q.id===id):undefined)}
  function measured(q,d,amount,mode,modern=true){
   const sp=spec(q.id,d,mode,modern);if(!sp||typeof amount!=="number"||!Number.isFinite(amount)||amount<0||amount>sp.max||Math.abs(amount/sp.step-Math.round(amount/sp.step))>1e-6)throw Error("Enter a valid "+(sp?.unit||"amount")+".");
   return {...q,date:d,xp:I.earned(amount,sp.goal,q.xp),measurement:{amount,target:sp.goal,unit:sp.unit,maxXp:q.xp}};
@@ -62,7 +64,7 @@ const AscensionDuty=(()=>{
   {id:"growth",name:"Planning and personal growth",ids:["plan","review","social","communicate","career","creative"]}
  ];
  function dayStats(s,d,area="all"){
-  const a=areas.find(x=>x.id===area)||areas[0],tasks=planFor(d,modeAt(s,d),revised(s,d)).filter(q=>!a.ids||a.ids.includes(q.id));
+  const a=areas.find(x=>x.id===area)||areas[0],tasks=planFor(d,modeAt(s,d),revised(s,d),strengthRevised(s,d)).filter(q=>!a.ids||a.ids.includes(q.id));
   const logs=s.logs.filter(l=>l.date===d),rows=tasks.map(q=>({q,l:logs.find(l=>l.id===q.id)}));
   const logged=rows.filter(x=>!!x.l).length;
   return {date:d,mode:modeAt(s,d),expected:rows.length,logged,completed:rows.filter(x=>I.full(x.l)).length,ratio:rows.length?Math.round(rows.reduce((n,x)=>n+I.completion(x.l),0)/rows.length*100):null,rows};
@@ -77,7 +79,7 @@ const AscensionDuty=(()=>{
   for(const l of s.logs)if(!l.measurement||l.measurement.amount>0)for(const i of l.stats)history[i].push(l.date);
   const all=attrs.map((name,i)=>{
    const last=history[i].sort().at(-1)||null,age=last?I.dayNum(today)-I.dayNum(last):null;
-   const planned=days.filter(d=>planFor(d,modeAt(s,d),revised(s,d)).some(q=>q.stats.includes(i))).length;
+   const planned=days.filter(d=>planFor(d,modeAt(s,d),revised(s,d),strengthRevised(s,d)).some(q=>q.stats.includes(i))).length;
    const active=new Set(history[i].filter(d=>days.includes(d))).size;
    return {id:i,name,last,age,planned,active,priority:planned>0&&(last===null?days.length>=3:age>=3)};
   });
@@ -99,7 +101,8 @@ const AscensionDuty=(()=>{
   return {value,count,done,ratio};
  }
  function focusOptions(s,d){
-  const options=planFor(d,modeAt(s,d),revised(s,d)).filter(q=>spec(q.id,d,modeAt(s,d),revised(s,d))?.unit==="min");
+  const options=planFor(d,modeAt(s,d),revised(s,d),strengthRevised(s,d)).filter(q=>spec(q.id,d,modeAt(s,d),revised(s,d))?.unit==="min");
+  const legacy=knownQuest(s,"conditioning",d);if(legacy&&!options.some(q=>q.id==="conditioning")&&!revised(s,d)&&strengthRevised(s,d))options.push(legacy);
   const mobility=sidequests.find(q=>q.id==="mobility");
   if(mobility&&!options.some(q=>q.id==="mobility"))options.push(mobility);
   return options;
@@ -119,13 +122,16 @@ const AscensionDuty=(()=>{
  }
  function resumeFocus(f,now){return f?.status==="paused"?{...f,status:"running",deadline:now+f.remainingMs}:f}
  function finishFocus(f,now){return f?.status==="running"&&remaining(f,now)<=0?{...f,status:"finished",remainingMs:0,deadline:0}:f}
- function migrateSchedule(s,today){if(s.scheduleRevisionDate===undefined){const locked=(Array.isArray(s.logs)&&s.logs.some(l=>l?.date===today))||s.focus?.date===today;s.scheduleRevisionDate=locked?I.dayIso(I.dayNum(today)+1):today}}
+ function migrateSchedule(s,today){if(s.scheduleRevisionDate===undefined){const locked=(Array.isArray(s.logs)&&s.logs.some(l=>l?.date===today))||s.focus?.date===today;s.scheduleRevisionDate=locked?I.dayIso(I.dayNum(today)+1):today}
+  if(s.strengthRevisionDate===undefined)s.strengthRevisionDate=s.scheduleRevisionDate>today?today:s.scheduleRevisionDate;
+ }
  function validate(s,today){
   if(!I.isDate(s.scheduleRevisionDate)||s.scheduleRevisionDate<s.start||I.dayNum(s.scheduleRevisionDate)>I.dayNum(today)+1)throw Error("Invalid schedule revision");
+  if(!I.isDate(s.strengthRevisionDate)||s.strengthRevisionDate<s.start||s.strengthRevisionDate>s.scheduleRevisionDate||I.dayNum(s.scheduleRevisionDate)-I.dayNum(s.strengthRevisionDate)>1)throw Error("Invalid strength schedule revision");
   const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
   if(!obj(s.modeHistory)||Object.keys(s.modeHistory).length>10000||!Object.entries(s.modeHistory).every(([d,m])=>I.isDate(d)&&d>=s.start&&I.dayNum(d)<=I.dayNum(today)+1&&Object.hasOwn(modes,m)))throw Error("Invalid schedule history");
   if(!Array.isArray(s.objectives)||s.objectives.length>100||!s.objectives.every(o=>validObjective(o,today))||new Set(s.objectives.map(o=>o.id)).size!==s.objectives.length)throw Error("Invalid objectives");
   if(!validFocus(s.focus,today,s))throw Error("Invalid focus timer");
  }
- return {modes,modeAt,revised,migrateSchedule,planFor,spec,knownQuest,measured,validMeasurement,modeChange,areas,dayStats,heatmap,neglect,objectiveTypes,validObjective,objectiveProgress,focusOptions,startFocus,remaining,pauseFocus,resumeFocus,finishFocus,validate};
+ return {modes,modeAt,revised,strengthRevised,migrateSchedule,planFor,spec,knownQuest,measured,validMeasurement,modeChange,areas,dayStats,heatmap,neglect,objectiveTypes,validObjective,objectiveProgress,focusOptions,startFocus,remaining,pauseFocus,resumeFocus,finishFocus,validate};
 })();
